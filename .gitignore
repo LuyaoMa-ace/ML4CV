@@ -1,0 +1,9 @@
+# data and weights are too large for git; link them in README.md instead
+data/
+PRW-v16.04.20/
+weights/*.pt
+*.pt
+__pycache__/
+.ipynb_checkpoints/
+.DS_Store
+._*
