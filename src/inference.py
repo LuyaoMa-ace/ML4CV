@@ -1,0 +1,46 @@
+"""Run a trained PersonSearchNet on gallery + queries and score it with `eval_search_prw`."""
+import numpy as np
+import torch
+from torch.utils.data import DataLoader
+from tqdm import tqdm
+
+from .dataset import PRWDataset, collate_fn
+from .eval_function import eval_search_prw
+
+
+@torch.no_grad()
+def extract_gallery(model, dataset, device, batch_size=4, num_workers=2):
+    """Returns gallery_dets (n x [x1, y1, x2, y2, score]) and gallery_feats (n x D) per image."""
+    model.eval()
+    dets, feats = [], []
+    loader = DataLoader(dataset, batch_size=batch_size, num_workers=num_workers, collate_fn=collate_fn)
+    for images, _ in tqdm(loader, desc="gallery"):
+        for out in model.detect([im.to(device) for im in images]):
+            boxes, scores = out["boxes"].cpu().numpy(), out["scores"].cpu().numpy()
+            dets.append(np.concatenate([boxes, scores[:, None]], axis=1).astype(np.float32))
+            feats.append(out["embeds"].cpu().numpy().astype(np.float32))
+    return dets, feats
+
+
+@torch.no_grad()
+def extract_queries(model, dataset, device, batch_size=8, num_workers=2):
+    """One L2-normalised feature per query, taken on the query box in the full scene."""
+    model.eval()
+    feats = []
+    loader = DataLoader(dataset, batch_size=batch_size, num_workers=num_workers, collate_fn=collate_fn)
+    for images, targets in tqdm(loader, desc="query"):
+        out = model.embed_boxes([im.to(device) for im in images], [t["boxes"].to(device) for t in targets])
+        feats.extend(o.cpu().numpy().astype(np.float32) for o in out)
+    return feats
+
+
+def evaluate(model, root, device, det_thresh=0.5, ignore_cam_id=True, cache=None):
+    """mAP / top-1 on the PRW test set. `cache` (dict) lets you re-score with other det_thresh for free."""
+    gallery, query = PRWDataset(root, "test"), PRWDataset(root, "query")
+    if cache is None or "gallery" not in cache:
+        cache = {} if cache is None else cache
+        cache["gallery"] = extract_gallery(model, gallery, device)
+        cache["query"] = extract_queries(model, query, device)
+    dets, feats = cache["gallery"]
+    res = eval_search_prw(gallery, query, dets, feats, cache["query"], det_thresh, ignore_cam_id)
+    return res, cache
