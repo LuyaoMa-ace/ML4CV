@@ -46,7 +46,7 @@ def extract_queries(model, dataset, device, batch_size=8, num_workers=2):
     return feats
 
 
-def evaluate(model, root, device, det_thresh=0.5, ignore_cam_id=True, cache=None):
+def evaluate(model, root, device, det_thresh=0.5, ignore_cam_id=False, cache=None):
     """mAP / top-1 on the PRW test set. `cache` (dict) lets you re-score with other det_thresh for free."""
     gallery, query = PRWDataset(root, "test"), PRWDataset(root, "query")
     if cache is None or "gallery" not in cache:

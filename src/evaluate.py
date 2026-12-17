@@ -22,6 +22,8 @@ def main():
     ap.add_argument("--thresholds", type=float, nargs="+", default=[0.5, 0.7, 0.8, 0.9])
     ap.add_argument("--top10_out", default=None, help="also dump the top-10 gallery hits of every query (for figures)")
     ap.add_argument("--val_size", type=int, default=570, help="must match the value used for training")
+    ap.add_argument("--ignore_cam_id", action="store_true",
+                    help="keep same-camera gallery images (easier, non-standard); default follows the course FAQ: False")
     a = ap.parse_args()
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -33,7 +35,7 @@ def main():
 
     results = {}
     first = a.thresholds[0]
-    res, cache = evaluate(model, a.root, device, det_thresh=first)
+    res, cache = evaluate(model, a.root, device, det_thresh=first, ignore_cam_id=a.ignore_cam_id)
     results[first] = {"mAP": float(res["mAP"]), "top1": float(res["accs"][0])}
     if a.top10_out:  # ranked hits at the first threshold; small enough to ship with the repo
         top10 = [{"query_img": r["query_img"], "query_roi": r["query_roi"], "gallery": r["gallery"]} for r in res["results"]]
@@ -42,10 +44,10 @@ def main():
     dets, feats = cache["gallery"]
     for t in a.thresholds[1:]:
         print("det_thresh", t)
-        res = eval_search_prw(gallery, query, dets, feats, cache["query"], t, True)
+        res = eval_search_prw(gallery, query, dets, feats, cache["query"], t, a.ignore_cam_id)
         results[t] = {"mAP": float(res["mAP"]), "top1": float(res["accs"][0])}
 
-    out = {"ckpt": a.ckpt, "epoch": ck["epoch"], "args": ck["args"], "results": results,
+    out = {"ckpt": a.ckpt, "ignore_cam_id": a.ignore_cam_id, "epoch": ck["epoch"], "args": ck["args"], "results": results,
            "train_history_last": ck["history"][-1]}
     json.dump(out, open(a.out, "w"), indent=1)
     print(json.dumps(results, indent=1))
