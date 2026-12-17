@@ -41,6 +41,8 @@ def main():
     ap.add_argument("--epochs", type=int, default=12)
     ap.add_argument("--batch_size", type=int, default=4)
     ap.add_argument("--lr", type=float, default=0.003)
+    ap.add_argument("--backbone", default="resnet50", choices=["resnet50", "resnet101"])
+    ap.add_argument("--reid_loss", default="oim", choices=["oim", "softmax"])
     ap.add_argument("--backbone_weights", default="imagenet", choices=["imagenet", "coco", "none"])
     ap.add_argument("--oim_weight", type=float, default=1.0)
     ap.add_argument("--val_size", type=int, default=570)
@@ -56,7 +58,8 @@ def main():
     pids = np.concatenate([x["pids"] for x in train_ds.annotations])
     print(f"train {len(train_ds)} val {len(val_ds)} labelled ids {len(set(pids[pids >= 0]))}")
 
-    model = PersonSearchNet(pids, backbone_weights=None if a.backbone_weights == "none" else a.backbone_weights).to(device)
+    model = PersonSearchNet(pids, backbone=a.backbone, reid_loss=a.reid_loss,
+                            backbone_weights=None if a.backbone_weights == "none" else a.backbone_weights).to(device)
     params = [p for p in model.parameters() if p.requires_grad]
     opt = torch.optim.SGD(params, lr=a.lr, momentum=0.9, weight_decay=5e-4)
     loader = DataLoader(train_ds, a.batch_size, shuffle=True, num_workers=a.workers, collate_fn=collate_fn, drop_last=True)

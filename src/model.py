@@ -8,9 +8,11 @@ At test time the same embedding is read for every detected box (gallery) and for
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from torchvision.models import ResNet50_Weights
+from torchvision.models import ResNet50_Weights, ResNet101_Weights, resnet101
 from torchvision.models.detection import FasterRCNN_ResNet50_FPN_Weights, fasterrcnn_resnet50_fpn
-from torchvision.models.detection.faster_rcnn import FastRCNNPredictor
+from torchvision.models.detection.backbone_utils import _resnet_fpn_extractor
+from torchvision.models.detection.faster_rcnn import FastRCNNPredictor, FasterRCNN
+from torchvision.ops import misc as misc_nn_ops
 from torchvision.models.detection.roi_heads import RoIHeads, fastrcnn_loss
 
 
@@ -22,6 +24,8 @@ class OIMLoss(nn.Module):
       as extra negatives only.
     Labelled features are classified against [lut; queue] with a temperature-scaled softmax.
     """
+
+    normalized_input = True  # expects L2-normalised features
 
     def __init__(self, num_ids, dim=256, queue_size=5000, momentum=0.5, temperature=0.1):
         super().__init__()
@@ -56,12 +60,33 @@ class OIMLoss(nn.Module):
             self.ptr.copy_((self.ptr + n) % size)
 
 
+class SoftmaxReIDLoss(nn.Module):
+    """Ablation: plain identity classification instead of OIM.
+
+    A linear classifier over the labelled identities, trained with cross-entropy on the raw
+    (un-normalised) embedding. People without an identity (pid < 0) are ignored: there is no
+    lookup table and no queue. At test time the embedding is L2-normalised, exactly as for OIM.
+    """
+
+    normalized_input = False
+
+    def __init__(self, num_ids, dim=256):
+        super().__init__()
+        self.fc = nn.Linear(dim, num_ids)
+
+    def forward(self, feats, idx):
+        labelled = idx >= 0
+        if not labelled.any():
+            return feats.new_zeros(())
+        return F.cross_entropy(self.fc(feats[labelled]), idx[labelled])
+
+
 class ReIDRoIHeads(RoIHeads):
     """torchvision RoIHeads + an embedding branch on the box-head feature."""
 
-    def set_reid(self, embed, oim, pid_to_idx):
+    def set_reid(self, embed, reid_loss, pid_to_idx):
         self.embed = embed
-        self.oim = oim
+        self.oim = reid_loss  # historical name, kept so old checkpoints (OIM) still load
         self.register_buffer("pid_to_idx", pid_to_idx)
 
     def _embed(self, features, boxes, image_shapes):
@@ -81,22 +106,39 @@ class ReIDRoIHeads(RoIHeads):
         positive = torch.cat(labels) > 0
         raw = pids[positive]
         idx = torch.where(raw >= 0, self.pid_to_idx[raw.clamp(min=0)], torch.full_like(raw, -1))
-        emb = F.normalize(self.embed(x[positive]), dim=1)
+        emb = self.embed(x[positive])
+        if self.oim.normalized_input:
+            emb = F.normalize(emb, dim=1)
         loss_oim = self.oim(emb, idx) if len(emb) else x.new_zeros(())
         return [], {"loss_classifier": loss_cls, "loss_box_reg": loss_box, "loss_oim": loss_oim}
 
 
-class PersonSearchNet(nn.Module):
-    def __init__(self, train_pids, embed_dim=256, backbone_weights="imagenet", queue_size=5000,
-                 oim_momentum=0.5, oim_temperature=0.1, det_score_thresh=0.05, **frcnn_kwargs):
-        super().__init__()
-        assert backbone_weights in ("imagenet", "coco", None)
+def build_detector(backbone, backbone_weights, **kwargs):
+    """Faster R-CNN with a ResNet-50 or ResNet-101 FPN backbone (2 classes: person / background)."""
+    assert backbone in ("resnet50", "resnet101")
+    assert backbone_weights in ("imagenet", "coco", None)
+    if backbone == "resnet50":
         if backbone_weights == "coco":
             det = fasterrcnn_resnet50_fpn(weights=FasterRCNN_ResNet50_FPN_Weights.DEFAULT)
-            det.roi_heads.box_predictor = FastRCNNPredictor(1024, 2)  # person / background
-        else:
-            wb = ResNet50_Weights.IMAGENET1K_V1 if backbone_weights == "imagenet" else None
-            det = fasterrcnn_resnet50_fpn(weights=None, weights_backbone=wb, num_classes=2, **frcnn_kwargs)
+            det.roi_heads.box_predictor = FastRCNNPredictor(1024, 2)
+            return det
+        wb = ResNet50_Weights.IMAGENET1K_V1 if backbone_weights == "imagenet" else None
+        return fasterrcnn_resnet50_fpn(weights=None, weights_backbone=wb, num_classes=2, **kwargs)
+    assert backbone_weights != "coco", "no COCO-pretrained detector with a ResNet-101 backbone in torchvision"
+    # same recipe torchvision uses for ResNet-50: frozen BN + first layers frozen when pretrained
+    trained = backbone_weights == "imagenet"
+    net = resnet101(weights=ResNet101_Weights.IMAGENET1K_V1 if trained else None,
+                    norm_layer=misc_nn_ops.FrozenBatchNorm2d if trained else nn.BatchNorm2d)
+    return FasterRCNN(_resnet_fpn_extractor(net, 3 if trained else 5), num_classes=2, **kwargs)
+
+
+class PersonSearchNet(nn.Module):
+    def __init__(self, train_pids, embed_dim=256, backbone="resnet50", backbone_weights="imagenet",
+                 reid_loss="oim", queue_size=5000, oim_momentum=0.5, oim_temperature=0.1,
+                 det_score_thresh=0.05, **frcnn_kwargs):
+        super().__init__()
+        assert reid_loss in ("oim", "softmax")
+        det = build_detector(backbone, backbone_weights, **frcnn_kwargs)
         self.transform, self.backbone, self.rpn = det.transform, det.backbone, det.rpn
         # swap in our RoIHeads, reusing all the pretrained / configured sub-modules
         old = det.roi_heads
@@ -110,8 +152,11 @@ class PersonSearchNet(nn.Module):
         pid_to_idx = torch.full((max(pids) + 1,), -1, dtype=torch.long)
         pid_to_idx[torch.tensor(pids)] = torch.arange(len(pids))
         embed = nn.Linear(old.box_head.fc7.out_features, embed_dim)
-        oim = OIMLoss(len(pids), embed_dim, queue_size, oim_momentum, oim_temperature)
-        self.roi_heads.set_reid(embed, oim, pid_to_idx)
+        if reid_loss == "oim":
+            loss_module = OIMLoss(len(pids), embed_dim, queue_size, oim_momentum, oim_temperature)
+        else:
+            loss_module = SoftmaxReIDLoss(len(pids), embed_dim)
+        self.roi_heads.set_reid(embed, loss_module, pid_to_idx)
 
     def forward(self, images, targets):
         """Training: returns a dict of losses."""

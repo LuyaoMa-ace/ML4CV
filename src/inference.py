@@ -5,7 +5,19 @@ from torch.utils.data import DataLoader
 from tqdm import tqdm
 
 from .dataset import PRWDataset, collate_fn
+from .model import PersonSearchNet
 from .eval_function import eval_search_prw
+
+
+def load_model(ckpt_path, train_pids, device):
+    """Rebuild the exact architecture a checkpoint was trained with (backbone, re-ID loss) and load it.
+    Checkpoints from before the ablation switches existed have no such keys and mean ResNet-50 + OIM."""
+    ck = torch.load(ckpt_path, map_location=device, weights_only=True)
+    a = ck.get("args", {})
+    model = PersonSearchNet(train_pids, backbone=a.get("backbone", "resnet50"), reid_loss=a.get("reid_loss", "oim"),
+                            backbone_weights=None).to(device)
+    model.load_state_dict(ck["model"])
+    return model.eval(), ck
 
 
 @torch.no_grad()
