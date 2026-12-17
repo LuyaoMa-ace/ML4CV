@@ -1,0 +1,51 @@
+"""Score a trained checkpoint on the PRW test set at several detection thresholds and dump a JSON.
+
+    python -m src.evaluate --root <PRW root> --ckpt weights/baseline_ep12.pt --out runs/baseline.eval.json
+The gallery / query features are extracted once; only the scoring is repeated per threshold.
+"""
+import argparse
+import json
+
+import numpy as np
+import torch
+
+from .dataset import PRWDataset
+from .eval_function import eval_search_prw
+from .inference import evaluate, load_model
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--root", required=True)
+    ap.add_argument("--ckpt", required=True)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--thresholds", type=float, nargs="+", default=[0.5, 0.7, 0.8, 0.9])
+    ap.add_argument("--val_size", type=int, default=570, help="must match the value used for training")
+    a = ap.parse_args()
+
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    train = PRWDataset(a.root, "train", val_size=a.val_size)
+    pids = np.concatenate([x["pids"] for x in train.annotations])
+    model, ck = load_model(a.ckpt, pids, device)
+    print("checkpoint epoch", ck["epoch"], "| backbone", ck["args"].get("backbone", "resnet50"),
+          "| loss", ck["args"].get("reid_loss", "oim"))
+
+    results = {}
+    first = a.thresholds[0]
+    res, cache = evaluate(model, a.root, device, det_thresh=first)
+    results[first] = {"mAP": float(res["mAP"]), "top1": float(res["accs"][0])}
+    gallery, query = PRWDataset(a.root, "test"), PRWDataset(a.root, "query")
+    dets, feats = cache["gallery"]
+    for t in a.thresholds[1:]:
+        print("det_thresh", t)
+        res = eval_search_prw(gallery, query, dets, feats, cache["query"], t, True)
+        results[t] = {"mAP": float(res["mAP"]), "top1": float(res["accs"][0])}
+
+    out = {"ckpt": a.ckpt, "epoch": ck["epoch"], "args": ck["args"], "results": results,
+           "train_history_last": ck["history"][-1]}
+    json.dump(out, open(a.out, "w"), indent=1)
+    print(json.dumps(results, indent=1))
+
+
+if __name__ == "__main__":
+    main()
