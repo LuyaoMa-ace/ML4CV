@@ -35,4 +35,4 @@ cp -a "$(dirname "$FRAMES")" "$LOCAL/prw"
 echo "dataset copied to $LOCAL/prw"
 
 python -m src.train --root "$LOCAL/prw" --out "$RUNS/$NAME.pt" --workers "$SLURM_CPUS_PER_TASK" "$@"
-python -m src.evaluate --root "$LOCAL/prw" --ckpt "$RUNS/$NAME.pt" --out "$RUNS/$NAME.eval.json"
+python -m src.evaluate --root "$LOCAL/prw" --ckpt "$RUNS/$NAME.pt" --out "$RUNS/$NAME.eval.json" --top10_out "$RUNS/$NAME.top10.json"

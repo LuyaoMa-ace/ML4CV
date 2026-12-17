@@ -20,6 +20,7 @@ def main():
     ap.add_argument("--ckpt", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--thresholds", type=float, nargs="+", default=[0.5, 0.7, 0.8, 0.9])
+    ap.add_argument("--top10_out", default=None, help="also dump the top-10 gallery hits of every query (for figures)")
     ap.add_argument("--val_size", type=int, default=570, help="must match the value used for training")
     a = ap.parse_args()
 
@@ -34,6 +35,9 @@ def main():
     first = a.thresholds[0]
     res, cache = evaluate(model, a.root, device, det_thresh=first)
     results[first] = {"mAP": float(res["mAP"]), "top1": float(res["accs"][0])}
+    if a.top10_out:  # ranked hits at the first threshold; small enough to ship with the repo
+        top10 = [{"query_img": r["query_img"], "query_roi": r["query_roi"], "gallery": r["gallery"]} for r in res["results"]]
+        json.dump({"det_thresh": first, "results": top10}, open(a.top10_out, "w"))
     gallery, query = PRWDataset(a.root, "test"), PRWDataset(a.root, "query")
     dets, feats = cache["gallery"]
     for t in a.thresholds[1:]:
