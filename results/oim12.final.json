@@ -1,0 +1,54 @@
+{
+ "ckpt": "oim12.pt",
+ "ignore_cam_id": false,
+ "epoch": 12,
+ "args": {
+  "root": "prw",
+  "out": "oim12.pt",
+  "epochs": 12,
+  "batch_size": 4,
+  "lr": 0.003,
+  "backbone": "resnet50",
+  "reid_loss": "oim",
+  "backbone_weights": "imagenet",
+  "oim_weight": 1.0,
+  "val_size": 570,
+  "seed": 0,
+  "workers": 4
+ },
+ "results": {
+  "0.5": {
+   "mAP": 0.1870078279130602,
+   "top1": 0.3689839572192513
+  },
+  "0.7": {
+   "mAP": 0.19349253388083446,
+   "top1": 0.37335926105979583
+  },
+  "0.8": {
+   "mAP": 0.19727534976619754,
+   "top1": 0.3777345649003403
+  },
+  "0.9": {
+   "mAP": 0.19863741512237765,
+   "top1": 0.3850267379679144
+  }
+ },
+ "train_history_last": {
+  "epoch": 12,
+  "train": {
+   "loss_objectness": 0.0045536341747128934,
+   "loss_rpn_box_reg": 0.007332199935845607,
+   "loss_classifier": 0.08524619936739804,
+   "loss_box_reg": 0.17280717023059622,
+   "loss_oim": 3.2714536136142556
+  },
+  "val": {
+   "loss_objectness": 0.006304509385197482,
+   "loss_rpn_box_reg": 0.008113397786009509,
+   "loss_classifier": 0.09370270340175896,
+   "loss_box_reg": 0.1839547888799147,
+   "loss_oim": 4.036764061534321
+  }
+ }
+}
