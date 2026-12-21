@@ -2,17 +2,45 @@
 
 Student: <student ID>, <full name>, <institutional email>
 
+A single network detects people in full scene images and embeds each detection for re-identification
+(Faster R-CNN + FPN with a 256-d re-ID head). Two re-ID losses (OIM, softmax) and two backbones
+(ResNet-50, ResNet-101) are compared on the PRW test set.
+
 ## Project structure
-- `main.ipynb`: notebook with explanations, results, and ablation (inference only, training disabled)
-- `src/`: dataset, model, training and evaluation code
-- `weights/`: model weights (`.pt`), see link below
-- `figures/`: qualitative results and plots
+- `main.ipynb`: the notebook to read. Explanations, results, ablations, qualitative results (inference only, training disabled; outputs are saved in the file).
+- `src/`: dataset, model, training, inference and evaluation code (`eval_function.py` is the function provided with the assignment, unchanged).
+- `cluster/`: the SLURM scripts used for training and scoring on the DISI cluster.
+- `results/`: `NAME.final.json` (mAP / top-1 on the PRW test set at four detection thresholds, `ignore_cam_id=False`) and `NAME.history.json` (per-epoch training and validation losses) for every model.
+- `figures/`: figures produced by the notebook.
+- `weights/`: model weights (not in the repository, see below).
+
+## Results (PRW test set, detection threshold 0.5, `ignore_cam_id=False`)
+
+| model | backbone | re-ID loss | epochs | mAP (%) | top-1 (%) |
+|---|---|---|---|---|---|
+| baseline (Kaggle) | ResNet-50 | OIM | 12 | 18.77 | 36.51 |
+| oim12 | ResNet-50 | OIM | 12 | 18.70 | 36.90 |
+| oim24 | ResNet-50 | OIM | 24 | 21.17 | 40.16 |
+| r101 | ResNet-101 | OIM | 12 | 21.22 | 39.04 |
+| softmax | ResNet-50 | softmax | 12 | 28.61 | 52.50 |
+
+One run per configuration, no hyper-parameter tuning. See the notebook for the discussion and its limitations.
 
 ## How to run
-TODO: say whether to run locally or on Kaggle/Colab.
+`main.ipynb` only loads precomputed results and does not train. Open it from the repository root; to re-execute it, set `PRW_ROOT` to the folder that contains `frames/`, `annotations/` and `query_info.txt`, and install `requirements.txt`.
+Re-running every cell needs the files that are not in the repository: `results/NAME.top10.json` (ranked hits per query) and `weights/softmax_ep12.pt` (for the demo of Section 7). The demo cell is skipped when the weights are absent.
+
+To reproduce a model (GPU needed):
+```bash
+python -m src.train --root <PRW> --out weights/NAME.pt --reid_loss {oim,softmax} --backbone {resnet50,resnet101}
+python -m src.evaluate --root <PRW> --ckpt weights/NAME.pt --out results/NAME.final.json --top10_out results/NAME.top10.json
+```
+`cluster/train.sbatch` and `cluster/eval.sbatch` wrap these commands for SLURM.
 
 ## Weights
-TODO: public OneDrive / Kaggle link if a file exceeds 20 MB.
+TODO: public link (the files are 160-490 MB each).
 
 ## References and borrowed code
-TODO: cite every public repository or portion of code used.
+- Zheng et al., Person Re-identification in the Wild, CVPR 2017 (PRW).
+- Xiao et al., Joint Detection and Identification Feature Learning for Person Search, CVPR 2017 (OIM loss).
+- torchvision's Faster R-CNN (backbone, RPN, box head, `RoIHeads`) is used as a library and subclassed in `src/model.py`; the rest of the code was written for this assignment. `src/eval_function.py` is the function provided by the instructor. No repository was cloned.
