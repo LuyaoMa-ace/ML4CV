@@ -1,6 +1,6 @@
 # ML4CV Assignment: Person Search on PRW
 
-Student: <student ID>, <full name>, <institutional email>
+Student: 0001178576, Luyao Ma, luyao.ma@studio.unibo.it
 
 A single network detects people in full scene images and embeds each detection for re-identification
 (Faster R-CNN + FPN with a 256-d re-ID head). Two re-ID losses (OIM, softmax), two backbones
