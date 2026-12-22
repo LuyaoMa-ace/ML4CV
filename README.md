@@ -10,7 +10,7 @@ A single network detects people in full scene images and embeds each detection f
 - `main.ipynb`: the notebook to read. Explanations, results, ablations, qualitative results (inference only, training disabled; outputs are saved in the file).
 - `src/`: dataset, model, training, inference and evaluation code (`eval_function.py` is the function provided with the assignment, unchanged).
 - `cluster/`: the SLURM scripts used for training and scoring on the DISI cluster.
-- `results/`: `NAME.final.json` (mAP / top-1 on the PRW test set at four detection thresholds, `ignore_cam_id=False`) `NAME.history.json` (per-epoch training and validation losses) and `NAME.detdiag.json` (detection AP, recall and precision on the gallery frames, written by `src/detection_diagnostics.py`) for every model.
+- `results/`: `NAME.final.json` (mAP / top-1 on the PRW test set at four detection thresholds, `ignore_cam_id=False`), `NAME.history.json` (per-epoch training and validation losses) and `NAME.detdiag.json` (detection AP, recall and precision on the gallery frames, written by `src/detection_diagnostics.py`) for every model.
 - `figures/`: figures produced by the notebook.
 - `weights/`: model weights (not in the repository, see below).
 

@@ -9,13 +9,15 @@ from .model import PersonSearchNet
 from .eval_function import eval_search_prw
 
 
-def load_model(ckpt_path, train_pids, device):
+def load_model(ckpt_path, train_pids, device, min_size=None, max_size=None):
     """Rebuild the exact architecture a checkpoint was trained with (backbone, re-ID loss) and load it.
-    Checkpoints from before the ablation switches existed have no such keys and mean ResNet-50 + OIM."""
+    Checkpoints from before the ablation switches existed have no such keys and mean ResNet-50 + OIM.
+    The input resolution is the training one unless min_size / max_size are given."""
     ck = torch.load(ckpt_path, map_location=device, weights_only=True)
     a = ck.get("args", {})
     model = PersonSearchNet(train_pids, backbone=a.get("backbone", "resnet50"), reid_loss=a.get("reid_loss", "oim"),
-                            backbone_weights=None).to(device)
+                            backbone_weights=None, min_size=min_size or a.get("min_size", 800),
+                            max_size=max_size or a.get("max_size", 1333)).to(device)
     model.load_state_dict(ck["model"])
     return model.eval(), ck
 

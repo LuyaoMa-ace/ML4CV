@@ -44,6 +44,8 @@ def main():
     ap.add_argument("--backbone", default="resnet50", choices=["resnet50", "resnet101"])
     ap.add_argument("--reid_loss", default="oim", choices=["oim", "softmax"])
     ap.add_argument("--backbone_weights", default="imagenet", choices=["imagenet", "coco", "none"])
+    ap.add_argument("--min_size", type=int, default=800, help="short side of the resized image")
+    ap.add_argument("--max_size", type=int, default=1333, help="maximum long side of the resized image")
     ap.add_argument("--oim_weight", type=float, default=1.0)
     ap.add_argument("--val_size", type=int, default=570)
     ap.add_argument("--seed", type=int, default=0)
@@ -58,7 +60,7 @@ def main():
     pids = np.concatenate([x["pids"] for x in train_ds.annotations])
     print(f"train {len(train_ds)} val {len(val_ds)} labelled ids {len(set(pids[pids >= 0]))}")
 
-    model = PersonSearchNet(pids, backbone=a.backbone, reid_loss=a.reid_loss,
+    model = PersonSearchNet(pids, backbone=a.backbone, reid_loss=a.reid_loss, min_size=a.min_size, max_size=a.max_size,
                             backbone_weights=None if a.backbone_weights == "none" else a.backbone_weights).to(device)
     params = [p for p in model.parameters() if p.requires_grad]
     opt = torch.optim.SGD(params, lr=a.lr, momentum=0.9, weight_decay=5e-4)
@@ -91,7 +93,7 @@ def main():
             for k, v in losses.items():
                 run[k] = run.get(k, 0.0) + float(v.detach())
             if i % 100 == 0:
-                print(f"ep {epoch} it {i}/{len(loader)} loss {float(loss.detach()):.3f} oim {float(losses["loss_oim"].detach()):.3f}", flush=True)
+                print(f"ep {epoch} it {i}/{len(loader)} loss {float(loss.detach()):.3f} oim {float(losses['loss_oim'].detach()):.3f}", flush=True)
         train_l = {k: v / len(loader) for k, v in run.items()}
         val_l = validate(model, val_loader, device)
         history.append({"epoch": epoch + 1, "train": train_l, "val": val_l})

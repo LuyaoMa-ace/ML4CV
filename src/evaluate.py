@@ -24,12 +24,14 @@ def main():
     ap.add_argument("--val_size", type=int, default=570, help="must match the value used for training")
     ap.add_argument("--ignore_cam_id", action="store_true",
                     help="keep same-camera gallery images (easier, non-standard); default follows the course FAQ: False")
+    ap.add_argument("--min_size", type=int, default=None, help="override the input resolution used in training")
+    ap.add_argument("--max_size", type=int, default=None)
     a = ap.parse_args()
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     train = PRWDataset(a.root, "train", val_size=a.val_size)
     pids = np.concatenate([x["pids"] for x in train.annotations])
-    model, ck = load_model(a.ckpt, pids, device)
+    model, ck = load_model(a.ckpt, pids, device, a.min_size, a.max_size)
     print("checkpoint epoch", ck["epoch"], "| backbone", ck["args"].get("backbone", "resnet50"),
           "| loss", ck["args"].get("reid_loss", "oim"))
 
@@ -48,6 +50,7 @@ def main():
         results[t] = {"mAP": float(res["mAP"]), "top1": float(res["accs"][0])}
 
     out = {"ckpt": a.ckpt, "ignore_cam_id": a.ignore_cam_id, "epoch": ck["epoch"], "args": ck["args"], "results": results,
+           "eval_size": [model.transform.min_size[0], model.transform.max_size],
            "train_history_last": ck["history"][-1]}
     json.dump(out, open(a.out, "w"), indent=1)
     print(json.dumps(results, indent=1))

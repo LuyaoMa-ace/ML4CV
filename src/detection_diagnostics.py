@@ -13,6 +13,7 @@ Usage: python -m src.detection_diagnostics --root <PRW> --ckpt <weights.pt> --ou
 """
 import argparse
 import json
+import os
 
 import numpy as np
 import torch
@@ -109,16 +110,18 @@ def main():
     ap.add_argument("--ckpt", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--val_size", type=int, default=570, help="must match the value used for training")
+    ap.add_argument("--min_size", type=int, default=None, help="override the input resolution used in training")
+    ap.add_argument("--max_size", type=int, default=None)
     a = ap.parse_args()
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     train = PRWDataset(a.root, "train", val_size=a.val_size)
-    model, ck = load_model(a.ckpt, np.concatenate([x["pids"] for x in train.annotations]), device)
+    model, ck = load_model(a.ckpt, np.concatenate([x["pids"] for x in train.annotations]), device, a.min_size, a.max_size)
     gallery = PRWDataset(a.root, "test")
     query_pids = {int(p) for x in PRWDataset(a.root, "query").annotations for p in x["pids"]}
     dets, _ = extract_gallery(model, gallery, device)
     result = detection_metrics(dets, gallery.annotations, query_pids)
-    result.update({"ckpt": "model.pt", "epoch": ck["epoch"], "backbone": ck["args"].get("backbone", "resnet50"),
+    result.update({"ckpt": os.path.basename(a.ckpt), "eval_size": [model.transform.min_size[0], model.transform.max_size], "epoch": ck["epoch"], "backbone": ck["args"].get("backbone", "resnet50"),
                    "reid_loss": ck["args"].get("reid_loss", "oim")})
     json.dump(result, open(a.out, "w"), indent=1)
     print(json.dumps(result, indent=1))

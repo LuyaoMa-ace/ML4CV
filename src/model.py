@@ -135,11 +135,13 @@ def build_detector(backbone, backbone_weights, **kwargs):
 class PersonSearchNet(nn.Module):
     def __init__(self, train_pids, embed_dim=256, backbone="resnet50", backbone_weights="imagenet",
                  reid_loss="oim", queue_size=5000, oim_momentum=0.5, oim_temperature=0.1,
-                 det_score_thresh=0.05, **frcnn_kwargs):
+                 det_score_thresh=0.05, min_size=800, max_size=1333, **frcnn_kwargs):
         super().__init__()
         assert reid_loss in ("oim", "softmax")
         det = build_detector(backbone, backbone_weights, **frcnn_kwargs)
         self.transform, self.backbone, self.rpn = det.transform, det.backbone, det.rpn
+        # input resolution: images are resized so that the short side is min_size, the long side at most max_size
+        self.transform.min_size, self.transform.max_size = (min_size,), max_size
         # swap in our RoIHeads, reusing all the pretrained / configured sub-modules
         old = det.roi_heads
         self.roi_heads = ReIDRoIHeads(
