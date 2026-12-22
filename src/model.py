@@ -8,7 +8,7 @@ At test time the same embedding is read for every detected box (gallery) and for
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from torchvision.models import ResNet50_Weights, ResNet101_Weights, resnet101
+from torchvision.models import ResNet50_Weights, ResNet101_Weights, resnet101, wide_resnet50_2, Wide_ResNet50_2_Weights
 from torchvision.models.detection import FasterRCNN_ResNet50_FPN_Weights, fasterrcnn_resnet50_fpn
 from torchvision.models.detection.backbone_utils import _resnet_fpn_extractor
 from torchvision.models.detection.faster_rcnn import FastRCNNPredictor, FasterRCNN
@@ -114,8 +114,8 @@ class ReIDRoIHeads(RoIHeads):
 
 
 def build_detector(backbone, backbone_weights, **kwargs):
-    """Faster R-CNN with a ResNet-50 or ResNet-101 FPN backbone (2 classes: person / background)."""
-    assert backbone in ("resnet50", "resnet101")
+    """Faster R-CNN with a ResNet-50, ResNet-101 or Wide-ResNet-50-2 FPN backbone (2 classes: person / background)."""
+    assert backbone in ("resnet50", "resnet101", "wide_resnet50_2")
     assert backbone_weights in ("imagenet", "coco", None)
     if backbone == "resnet50":
         if backbone_weights == "coco":
@@ -124,11 +124,13 @@ def build_detector(backbone, backbone_weights, **kwargs):
             return det
         wb = ResNet50_Weights.IMAGENET1K_V1 if backbone_weights == "imagenet" else None
         return fasterrcnn_resnet50_fpn(weights=None, weights_backbone=wb, num_classes=2, **kwargs)
-    assert backbone_weights != "coco", "no COCO-pretrained detector with a ResNet-101 backbone in torchvision"
+    assert backbone_weights != "coco", f"no COCO-pretrained detector with a {backbone} backbone in torchvision"
     # same recipe torchvision uses for ResNet-50: frozen BN + first layers frozen when pretrained
     trained = backbone_weights == "imagenet"
-    net = resnet101(weights=ResNet101_Weights.IMAGENET1K_V1 if trained else None,
-                    norm_layer=misc_nn_ops.FrozenBatchNorm2d if trained else nn.BatchNorm2d)
+    net_fn, weights = {"resnet101": (resnet101, ResNet101_Weights.IMAGENET1K_V1),
+                       "wide_resnet50_2": (wide_resnet50_2, Wide_ResNet50_2_Weights.IMAGENET1K_V1)}[backbone]
+    net = net_fn(weights=weights if trained else None,
+                 norm_layer=misc_nn_ops.FrozenBatchNorm2d if trained else nn.BatchNorm2d)
     return FasterRCNN(_resnet_fpn_extractor(net, 3 if trained else 5), num_classes=2, **kwargs)
 
 
