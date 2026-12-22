@@ -8,7 +8,7 @@ At test time the same embedding is read for every detected box (gallery) and for
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from torchvision.models import ResNet50_Weights, ResNet101_Weights, resnet101, wide_resnet50_2, Wide_ResNet50_2_Weights
+from torchvision.models import ResNet50_Weights, ResNet101_Weights, resnet101, wide_resnet50_2, Wide_ResNet50_2_Weights, wide_resnet101_2, Wide_ResNet101_2_Weights
 from torchvision.models.detection import FasterRCNN_ResNet50_FPN_Weights, fasterrcnn_resnet50_fpn
 from torchvision.models.detection.backbone_utils import _resnet_fpn_extractor
 from torchvision.models.detection.faster_rcnn import FastRCNNPredictor, FasterRCNN
@@ -114,8 +114,10 @@ class ReIDRoIHeads(RoIHeads):
 
 
 def build_detector(backbone, backbone_weights, **kwargs):
-    """Faster R-CNN with a ResNet-50, ResNet-101 or Wide-ResNet-50-2 FPN backbone (2 classes: person / background)."""
-    assert backbone in ("resnet50", "resnet101", "wide_resnet50_2")
+    """Faster R-CNN with a ResNet / Wide-ResNet FPN backbone (2 classes: person / background).
+    "coco": with ResNet-50 the whole COCO detector is used. torchvision has no COCO detector for the other backbones,
+    so they get an ImageNet backbone plus the COCO weights of the FPN, RPN and box head of the ResNet-50 detector."""
+    assert backbone in ("resnet50", "resnet101", "wide_resnet50_2", "wide_resnet101_2")
     assert backbone_weights in ("imagenet", "coco", None)
     if backbone == "resnet50":
         if backbone_weights == "coco":
@@ -124,14 +126,26 @@ def build_detector(backbone, backbone_weights, **kwargs):
             return det
         wb = ResNet50_Weights.IMAGENET1K_V1 if backbone_weights == "imagenet" else None
         return fasterrcnn_resnet50_fpn(weights=None, weights_backbone=wb, num_classes=2, **kwargs)
-    assert backbone_weights != "coco", f"no COCO-pretrained detector with a {backbone} backbone in torchvision"
     # same recipe torchvision uses for ResNet-50: frozen BN + first layers frozen when pretrained
-    trained = backbone_weights == "imagenet"
+    trained = backbone_weights in ("imagenet", "coco")
     net_fn, weights = {"resnet101": (resnet101, ResNet101_Weights.IMAGENET1K_V1),
-                       "wide_resnet50_2": (wide_resnet50_2, Wide_ResNet50_2_Weights.IMAGENET1K_V1)}[backbone]
+                       "wide_resnet50_2": (wide_resnet50_2, Wide_ResNet50_2_Weights.IMAGENET1K_V1),
+                       "wide_resnet101_2": (wide_resnet101_2, Wide_ResNet101_2_Weights.IMAGENET1K_V1)}[backbone]
     net = net_fn(weights=weights if trained else None,
                  norm_layer=misc_nn_ops.FrozenBatchNorm2d if trained else nn.BatchNorm2d)
-    return FasterRCNN(_resnet_fpn_extractor(net, 3 if trained else 5), num_classes=2, **kwargs)
+    det = FasterRCNN(_resnet_fpn_extractor(net, 3 if trained else 5), num_classes=2, **kwargs)
+    if backbone_weights == "coco":
+        _load_coco_detection_layers(det)
+    return det
+
+
+def _load_coco_detection_layers(det):
+    """Copy FPN, RPN and box head from the COCO ResNet-50 detector: all ResNets give the FPN the same channel
+    widths, so the shapes match. The class / box predictor stays new (2 classes)."""
+    coco = fasterrcnn_resnet50_fpn(weights=FasterRCNN_ResNet50_FPN_Weights.DEFAULT).state_dict()
+    keep = {k: v for k, v in coco.items() if k.startswith(("backbone.fpn.", "rpn.", "roi_heads.box_head."))}
+    result = det.load_state_dict(keep, strict=False)
+    assert not result.unexpected_keys, result.unexpected_keys
 
 
 class PersonSearchNet(nn.Module):

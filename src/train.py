@@ -41,7 +41,7 @@ def main():
     ap.add_argument("--epochs", type=int, default=12)
     ap.add_argument("--batch_size", type=int, default=4)
     ap.add_argument("--lr", type=float, default=0.003)
-    ap.add_argument("--backbone", default="resnet50", choices=["resnet50", "resnet101", "wide_resnet50_2"])
+    ap.add_argument("--backbone", default="resnet50", choices=["resnet50", "resnet101", "wide_resnet50_2", "wide_resnet101_2"])
     ap.add_argument("--reid_loss", default="oim", choices=["oim", "softmax"])
     ap.add_argument("--backbone_weights", default="imagenet", choices=["imagenet", "coco", "none"])
     ap.add_argument("--min_size", type=int, default=800, help="short side of the resized image")

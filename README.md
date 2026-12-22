@@ -33,7 +33,7 @@ Re-running every cell needs the files that are not in the repository: `results/N
 
 To reproduce a model (GPU needed):
 ```bash
-python -m src.train --root <PRW> --out weights/NAME.pt --reid_loss {oim,softmax} --backbone {resnet50,resnet101,wide_resnet50_2} [--backbone_weights coco]
+python -m src.train --root <PRW> --out weights/NAME.pt --reid_loss {oim,softmax} --backbone {resnet50,resnet101,wide_resnet50_2,wide_resnet101_2} [--backbone_weights coco]
 python -m src.evaluate --root <PRW> --ckpt weights/NAME.pt --out results/NAME.final.json --top10_out results/NAME.top10.json
 ```
 `cluster/train.sbatch` and `cluster/eval.sbatch` wrap these commands for SLURM.
