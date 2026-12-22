@@ -3,8 +3,8 @@
 Student: <student ID>, <full name>, <institutional email>
 
 A single network detects people in full scene images and embeds each detection for re-identification
-(Faster R-CNN + FPN with a 256-d re-ID head). Two re-ID losses (OIM, softmax) and two backbones
-(ResNet-50, ResNet-101) are compared on the PRW test set.
+(Faster R-CNN + FPN with a 256-d re-ID head). Two re-ID losses (OIM, softmax), two backbones
+(ResNet-50, ResNet-101) and two initialisations (ImageNet, COCO) are compared on the PRW test set.
 
 ## Project structure
 - `main.ipynb`: the notebook to read. Explanations, results, ablations, qualitative results (inference only, training disabled; outputs are saved in the file).
@@ -23,6 +23,7 @@ A single network detects people in full scene images and embeds each detection f
 | oim24 | ResNet-50 | OIM | 24 | 21.17 | 40.16 |
 | r101 | ResNet-101 | OIM | 12 | 21.22 | 39.04 |
 | softmax | ResNet-50 | softmax | 12 | 28.61 | 52.50 |
+| sm_coco | ResNet-50, COCO-pretrained detector | softmax | 12 | 29.81 | 53.52 |
 
 One run per configuration, no hyper-parameter tuning. See the notebook for the discussion and its limitations.
 
@@ -32,7 +33,7 @@ Re-running every cell needs the files that are not in the repository: `results/N
 
 To reproduce a model (GPU needed):
 ```bash
-python -m src.train --root <PRW> --out weights/NAME.pt --reid_loss {oim,softmax} --backbone {resnet50,resnet101}
+python -m src.train --root <PRW> --out weights/NAME.pt --reid_loss {oim,softmax} --backbone {resnet50,resnet101} [--backbone_weights coco]
 python -m src.evaluate --root <PRW> --ckpt weights/NAME.pt --out results/NAME.final.json --top10_out results/NAME.top10.json
 ```
 `cluster/train.sbatch` and `cluster/eval.sbatch` wrap these commands for SLURM.
