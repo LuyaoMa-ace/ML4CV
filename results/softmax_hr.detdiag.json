@@ -1,0 +1,52 @@
+{
+ "ap50": 0.93288890582062,
+ "num_gt_boxes": 25062,
+ "num_gt_boxes_of_query_identities": 16344,
+ "num_frames": 6112,
+ "thresholds": {
+  "0.05": {
+   "recall_all_boxes": 0.9807676961136382,
+   "recall_query_identities": 0.9907611355849242,
+   "precision": 0.4107717041800643,
+   "detections_per_frame": 9.769633507853403
+  },
+  "0.3": {
+   "recall_all_boxes": 0.9599792514563882,
+   "recall_query_identities": 0.9787689672050905,
+   "precision": 0.6646136773477598,
+   "detections_per_frame": 5.897414921465969
+  },
+  "0.5": {
+   "recall_all_boxes": 0.9442183385204692,
+   "recall_query_identities": 0.9688570729319628,
+   "precision": 0.7547683923705722,
+   "detections_per_frame": 5.103893979057592
+  },
+  "0.7": {
+   "recall_all_boxes": 0.9217141489107015,
+   "recall_query_identities": 0.9543563387175722,
+   "precision": 0.8301764025448236,
+   "detections_per_frame": 4.526178010471204
+  },
+  "0.8": {
+   "recall_all_boxes": 0.8995291676641928,
+   "recall_query_identities": 0.9403450807635829,
+   "precision": 0.8680173549236848,
+   "detections_per_frame": 4.2234947643979055
+  },
+  "0.9": {
+   "recall_all_boxes": 0.8514085069028808,
+   "recall_query_identities": 0.9077949094468918,
+   "precision": 0.9148073022312373,
+   "detections_per_frame": 3.791066753926702
+  }
+ },
+ "ckpt": "softmax_hr.pt",
+ "eval_size": [
+  1080,
+  1920
+ ],
+ "epoch": 12,
+ "backbone": "resnet50",
+ "reid_loss": "softmax"
+}

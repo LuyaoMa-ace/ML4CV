@@ -3,8 +3,8 @@
 Student: 0001178576, Luyao Ma, luyao.ma@studio.unibo.it
 
 A single network detects people in full scene images and embeds each detection for re-identification
-(Faster R-CNN + FPN with a 256-d re-ID head). Two re-ID losses (OIM, softmax), two backbones
-(ResNet-50, ResNet-101) and two initialisations (ImageNet, COCO) are compared on the PRW test set.
+(Faster R-CNN + FPN with a 256-d re-ID head). Two re-ID losses (OIM, softmax), four backbones
+(ResNet-50/101, Wide-ResNet-50-2/101-2), two initialisations (ImageNet, COCO) and two input resolutions are compared on the PRW test set.
 
 ## Project structure
 - `main.ipynb`: the notebook to read. Explanations, results, ablations, qualitative results (inference only, training disabled; outputs are saved in the file).
@@ -24,8 +24,13 @@ A single network detects people in full scene images and embeds each detection f
 | r101 | ResNet-101 | OIM | 12 | 21.22 | 39.04 |
 | softmax | ResNet-50 | softmax | 12 | 28.61 | 52.50 |
 | sm_coco | ResNet-50, COCO-pretrained detector | softmax | 12 | 29.81 | 53.52 |
+| r101_sm | ResNet-101 | softmax | 12 | 31.10 | 55.81 |
+| wide_sm | Wide-ResNet-50-2 | softmax | 12 | 28.83 | 51.05 |
+| softmax_hr | ResNet-50, 1080x1920 | softmax | 12 | 31.03 | 53.38 |
+| **sm_coco_hr** (chosen) | ResNet-50 COCO, 1080x1920 | softmax | 12 | 33.01 | 56.05 |
+| compound | Wide-ResNet-101-2, 1080x1920 | softmax | 12 | 32.88 | 55.96 |
 
-One run per configuration, no hyper-parameter tuning. See the notebook for the discussion and its limitations.
+The table shows seed 0. Over three seeds (mean): softmax 28.65 / 51.42, sm_coco 29.43 / 52.91, sm_coco_hr 32.64 / 56.30. The other configurations are single runs; no hyper-parameter tuning. See the notebook for the discussion and its limitations.
 
 ## How to run
 `main.ipynb` only loads precomputed results and does not train. Open it from the repository root; to re-execute it, set `PRW_ROOT` to the folder that contains `frames/`, `annotations/` and `query_info.txt`, and install `requirements.txt`.
@@ -33,7 +38,7 @@ Re-running every cell needs the files that are not in the repository: `results/N
 
 To reproduce a model (GPU needed):
 ```bash
-python -m src.train --root <PRW> --out weights/NAME.pt --reid_loss {oim,softmax} --backbone {resnet50,resnet101,wide_resnet50_2,wide_resnet101_2} [--backbone_weights coco]
+python -m src.train --root <PRW> --out weights/NAME.pt --reid_loss {oim,softmax} --backbone {resnet50,resnet101,wide_resnet50_2,wide_resnet101_2} [--backbone_weights coco] [--min_size 1080 --max_size 1920]
 python -m src.evaluate --root <PRW> --ckpt weights/NAME.pt --out results/NAME.final.json --top10_out results/NAME.top10.json
 ```
 `cluster/train.sbatch` and `cluster/eval.sbatch` wrap these commands for SLURM.

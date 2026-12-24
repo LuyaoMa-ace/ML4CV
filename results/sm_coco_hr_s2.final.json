@@ -1,0 +1,60 @@
+{
+ "ckpt": "sm_coco_hr_s2.pt",
+ "ignore_cam_id": false,
+ "epoch": 12,
+ "args": {
+  "root": "prw",
+  "out": "sm_coco_hr_s2.pt",
+  "epochs": 12,
+  "batch_size": 4,
+  "lr": 0.003,
+  "backbone": "resnet50",
+  "reid_loss": "softmax",
+  "backbone_weights": "coco",
+  "min_size": 1080,
+  "max_size": 1920,
+  "oim_weight": 1.0,
+  "val_size": 570,
+  "seed": 2,
+  "workers": 8
+ },
+ "results": {
+  "0.5": {
+   "mAP": 0.3211602932353151,
+   "top1": 0.5542051531356345
+  },
+  "0.7": {
+   "mAP": 0.32277992589013754,
+   "top1": 0.554691298006806
+  },
+  "0.8": {
+   "mAP": 0.32358950632650635,
+   "top1": 0.5561497326203209
+  },
+  "0.9": {
+   "mAP": 0.32422800485718944,
+   "top1": 0.5605250364608654
+  }
+ },
+ "eval_size": [
+  1080,
+  1920
+ ],
+ "train_history_last": {
+  "epoch": 12,
+  "train": {
+   "loss_objectness": 0.0007629494997289409,
+   "loss_rpn_box_reg": 0.004191005764376127,
+   "loss_classifier": 0.0513357415356886,
+   "loss_box_reg": 0.11618411806081759,
+   "loss_oim": 0.012657507976181082
+  },
+  "val": {
+   "loss_objectness": 0.0013592000334197395,
+   "loss_rpn_box_reg": 0.004882911568217735,
+   "loss_classifier": 0.06136978676842226,
+   "loss_box_reg": 0.13410824892873113,
+   "loss_oim": 0.431016697034637
+  }
+ }
+}
