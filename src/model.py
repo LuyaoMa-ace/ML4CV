@@ -5,6 +5,8 @@ One backbone, one RPN, one box head. The 1024-d box-head feature of every RoI fe
   - a linear re-ID embedding (L2-normalised) trained with the OIM loss (Xiao et al., CVPR 2017).
 At test time the same embedding is read for every detected box (gallery) and for the query box.
 """
+import math
+
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -81,6 +83,36 @@ class SoftmaxReIDLoss(nn.Module):
         return F.cross_entropy(self.fc(feats[labelled]), idx[labelled])
 
 
+class ArcFaceReIDLoss(nn.Module):
+    """Ablation: ArcFace (Deng et al., CVPR 2019), softmax with an additive angular margin.
+
+    Embeddings and class weights are L2-normalised, so the logits are scale * cos(angle). The angle to the own
+    identity is increased by `margin` before the cross-entropy. As for the softmax loss, people without an
+    identity (pid < 0) are ignored.
+    """
+
+    normalized_input = True
+
+    def __init__(self, num_ids, dim=256, scale=30.0, margin=0.5):
+        super().__init__()
+        self.weight = nn.Parameter(torch.empty(num_ids, dim))
+        nn.init.xavier_uniform_(self.weight)
+        self.scale, self.margin = scale, margin
+
+    def forward(self, feats, idx):
+        labelled = idx >= 0
+        if not labelled.any():
+            return feats.new_zeros(())
+        target = idx[labelled]
+        cos = feats[labelled].float() @ F.normalize(self.weight.float(), dim=1).t()  # float32 also under AMP
+        own = cos.gather(1, target[:, None]).clamp(-1 + 1e-7, 1 - 1e-7)
+        m = self.margin
+        with_margin = own * math.cos(m) - torch.sqrt(1 - own ** 2) * math.sin(m)  # cos(angle + m)
+        # past angle = pi - m, cos(angle + m) would rise again: continue with a decreasing linear penalty instead
+        with_margin = torch.where(own > math.cos(math.pi - m), with_margin, own - m * math.sin(m))
+        return F.cross_entropy(self.scale * cos.scatter(1, target[:, None], with_margin), target)
+
+
 class ReIDRoIHeads(RoIHeads):
     """torchvision RoIHeads + an embedding branch on the box-head feature."""
 
@@ -153,7 +185,7 @@ class PersonSearchNet(nn.Module):
                  reid_loss="oim", queue_size=5000, oim_momentum=0.5, oim_temperature=0.1,
                  det_score_thresh=0.05, min_size=800, max_size=1333, **frcnn_kwargs):
         super().__init__()
-        assert reid_loss in ("oim", "softmax")
+        assert reid_loss in ("oim", "softmax", "arcface")
         det = build_detector(backbone, backbone_weights, **frcnn_kwargs)
         self.transform, self.backbone, self.rpn = det.transform, det.backbone, det.rpn
         # input resolution: images are resized so that the short side is min_size, the long side at most max_size
@@ -172,6 +204,8 @@ class PersonSearchNet(nn.Module):
         embed = nn.Linear(old.box_head.fc7.out_features, embed_dim)
         if reid_loss == "oim":
             loss_module = OIMLoss(len(pids), embed_dim, queue_size, oim_momentum, oim_temperature)
+        elif reid_loss == "arcface":
+            loss_module = ArcFaceReIDLoss(len(pids), embed_dim)
         else:
             loss_module = SoftmaxReIDLoss(len(pids), embed_dim)
         self.roi_heads.set_reid(embed, loss_module, pid_to_idx)
