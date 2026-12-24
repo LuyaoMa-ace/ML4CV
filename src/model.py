@@ -104,13 +104,16 @@ class ArcFaceReIDLoss(nn.Module):
         if not labelled.any():
             return feats.new_zeros(())
         target = idx[labelled]
-        cos = feats[labelled].float() @ F.normalize(self.weight.float(), dim=1).t()  # float32 also under AMP
-        own = cos.gather(1, target[:, None]).clamp(-1 + 1e-7, 1 - 1e-7)
-        m = self.margin
-        with_margin = own * math.cos(m) - torch.sqrt(1 - own ** 2) * math.sin(m)  # cos(angle + m)
-        # past angle = pi - m, cos(angle + m) would rise again: continue with a decreasing linear penalty instead
-        with_margin = torch.where(own > math.cos(math.pi - m), with_margin, own - m * math.sin(m))
-        return F.cross_entropy(self.scale * cos.scatter(1, target[:, None], with_margin), target)
+        # the whole loss in full precision: under AMP the matrix product would be float16 (too coarse near cos = 1)
+        # while other operations stay float32, and mixing the two makes scatter fail
+        with torch.autocast(feats.device.type, enabled=False):
+            cos = feats[labelled].float() @ F.normalize(self.weight.float(), dim=1).t()
+            own = cos.gather(1, target[:, None]).clamp(-1 + 1e-7, 1 - 1e-7)
+            m = self.margin
+            with_margin = own * math.cos(m) - torch.sqrt(1 - own ** 2) * math.sin(m)  # cos(angle + m)
+            # past angle = pi - m, cos(angle + m) would rise again: continue with a decreasing linear penalty instead
+            with_margin = torch.where(own > math.cos(math.pi - m), with_margin, own - m * math.sin(m))
+            return F.cross_entropy(self.scale * cos.scatter(1, target[:, None], with_margin), target)
 
 
 class ReIDRoIHeads(RoIHeads):
