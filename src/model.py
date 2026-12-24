@@ -186,7 +186,7 @@ def _load_coco_detection_layers(det):
 class PersonSearchNet(nn.Module):
     def __init__(self, train_pids, embed_dim=256, backbone="resnet50", backbone_weights="imagenet",
                  reid_loss="oim", queue_size=5000, oim_momentum=0.5, oim_temperature=0.1,
-                 det_score_thresh=0.05, min_size=800, max_size=1333, **frcnn_kwargs):
+                 det_score_thresh=0.05, min_size=800, max_size=1333, arc_scale=30.0, arc_margin=0.5, **frcnn_kwargs):
         super().__init__()
         assert reid_loss in ("oim", "softmax", "arcface")
         det = build_detector(backbone, backbone_weights, **frcnn_kwargs)
@@ -208,7 +208,7 @@ class PersonSearchNet(nn.Module):
         if reid_loss == "oim":
             loss_module = OIMLoss(len(pids), embed_dim, queue_size, oim_momentum, oim_temperature)
         elif reid_loss == "arcface":
-            loss_module = ArcFaceReIDLoss(len(pids), embed_dim)
+            loss_module = ArcFaceReIDLoss(len(pids), embed_dim, arc_scale, arc_margin)
         else:
             loss_module = SoftmaxReIDLoss(len(pids), embed_dim)
         self.roi_heads.set_reid(embed, loss_module, pid_to_idx)

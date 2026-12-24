@@ -43,6 +43,8 @@ def main():
     ap.add_argument("--lr", type=float, default=0.003)
     ap.add_argument("--backbone", default="resnet50", choices=["resnet50", "resnet101", "wide_resnet50_2", "wide_resnet101_2"])
     ap.add_argument("--reid_loss", default="oim", choices=["oim", "softmax", "arcface"])
+    ap.add_argument("--arc_scale", type=float, default=30.0, help="ArcFace logit scale")
+    ap.add_argument("--arc_margin", type=float, default=0.5, help="ArcFace additive angular margin, radians")
     ap.add_argument("--backbone_weights", default="imagenet", choices=["imagenet", "coco", "none"])
     ap.add_argument("--min_size", type=int, default=800, help="short side of the resized image")
     ap.add_argument("--max_size", type=int, default=1333, help="maximum long side of the resized image")
@@ -61,6 +63,7 @@ def main():
     print(f"train {len(train_ds)} val {len(val_ds)} labelled ids {len(set(pids[pids >= 0]))}")
 
     model = PersonSearchNet(pids, backbone=a.backbone, reid_loss=a.reid_loss, min_size=a.min_size, max_size=a.max_size,
+                            arc_scale=a.arc_scale, arc_margin=a.arc_margin,
                             backbone_weights=None if a.backbone_weights == "none" else a.backbone_weights).to(device)
     params = [p for p in model.parameters() if p.requires_grad]
     opt = torch.optim.SGD(params, lr=a.lr, momentum=0.9, weight_decay=5e-4)
