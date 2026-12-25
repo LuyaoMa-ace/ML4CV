@@ -3,7 +3,7 @@
     python -m src.val_search --root <PRW root> --ckpt runs/arc.pt --out runs/arc.val.json
 Gallery: the validation frames held out from frame_train.mat. Queries: for every labelled identity, its first box
 in each camera, kept only if another camera of the validation frames also shows that identity. Scoring is the same
-`eval_search_prw` as for the test set, cross-camera only.
+`eval_search_prw` with the same setting as for the test set (ignore_cam_id=True).
 These frames are never trained on, but their identities also occur in the training frames, and the gallery is much
 smaller than the test one: the numbers rank configurations, they are not comparable with test results.
 """
@@ -55,8 +55,8 @@ def main():
     print("validation gallery", len(gallery), "queries", len(queries))
     dets, feats = extract_gallery(model, gallery, device)
     res = eval_search_prw(gallery, queries, dets, feats, extract_queries(model, queries, device),
-                          a.det_thresh, ignore_cam_id=False)
-    out = {"ckpt": a.ckpt, "split": "val", "det_thresh": a.det_thresh, "epoch": ck["epoch"], "args": ck["args"],
+                          a.det_thresh, ignore_cam_id=True)
+    out = {"ckpt": a.ckpt, "split": "val", "ignore_cam_id": True, "det_thresh": a.det_thresh, "epoch": ck["epoch"], "args": ck["args"],
            "frames": len(gallery), "queries": len(queries),
            "mAP": float(res["mAP"]), "top1": float(res["accs"][0])}
     json.dump(out, open(a.out, "w"), indent=1)

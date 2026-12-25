@@ -22,8 +22,9 @@ def main():
     ap.add_argument("--thresholds", type=float, nargs="+", default=[0.5, 0.7, 0.8, 0.9])
     ap.add_argument("--top10_out", default=None, help="also dump the top-10 gallery hits of every query (for figures)")
     ap.add_argument("--val_size", type=int, default=570, help="must match the value used for training")
-    ap.add_argument("--ignore_cam_id", action="store_true",
-                    help="keep same-camera gallery images (easier, non-standard); default follows the course FAQ: False")
+    ap.add_argument("--cross_camera", dest="ignore_cam_id", action="store_false",
+                    help="extra, harder analysis: drop gallery images of the query's camera. The default keeps them "
+                         "(ignore_cam_id=True), as required by the course FAQ and used in the literature")
     ap.add_argument("--min_size", type=int, default=None, help="override the input resolution used in training")
     ap.add_argument("--max_size", type=int, default=None)
     a = ap.parse_args()
