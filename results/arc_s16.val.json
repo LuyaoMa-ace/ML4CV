@@ -1,0 +1,28 @@
+{
+ "ckpt": "arc_s16.pt",
+ "split": "val",
+ "det_thresh": 0.5,
+ "epoch": 12,
+ "args": {
+  "root": "prw",
+  "out": "arc_s16.pt",
+  "epochs": 12,
+  "batch_size": 4,
+  "lr": 0.003,
+  "backbone": "resnet50",
+  "reid_loss": "arcface",
+  "arc_scale": 16.0,
+  "arc_margin": 0.5,
+  "backbone_weights": "imagenet",
+  "min_size": 800,
+  "max_size": 1333,
+  "oim_weight": 1.0,
+  "val_size": 570,
+  "seed": 0,
+  "workers": 4
+ },
+ "frames": 570,
+ "queries": 764,
+ "mAP": 0.7611412971893087,
+ "top1": 0.7866492146596858
+}

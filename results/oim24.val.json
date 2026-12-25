@@ -1,0 +1,24 @@
+{
+ "ckpt": "oim24.pt",
+ "split": "val",
+ "det_thresh": 0.5,
+ "epoch": 24,
+ "args": {
+  "root": "prw",
+  "out": "oim24.pt",
+  "epochs": 24,
+  "batch_size": 4,
+  "lr": 0.003,
+  "backbone": "resnet50",
+  "reid_loss": "oim",
+  "backbone_weights": "imagenet",
+  "oim_weight": 1.0,
+  "val_size": 570,
+  "seed": 0,
+  "workers": 4
+ },
+ "frames": 570,
+ "queries": 764,
+ "mAP": 0.6112264134185904,
+ "top1": 0.6465968586387435
+}

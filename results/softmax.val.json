@@ -1,0 +1,24 @@
+{
+ "ckpt": "softmax.pt",
+ "split": "val",
+ "det_thresh": 0.5,
+ "epoch": 12,
+ "args": {
+  "root": "prw",
+  "out": "softmax.pt",
+  "epochs": 12,
+  "batch_size": 4,
+  "lr": 0.003,
+  "backbone": "resnet50",
+  "reid_loss": "softmax",
+  "backbone_weights": "imagenet",
+  "oim_weight": 1.0,
+  "val_size": 570,
+  "seed": 0,
+  "workers": 4
+ },
+ "frames": 570,
+ "queries": 764,
+ "mAP": 0.6536550106726983,
+ "top1": 0.7028795811518325
+}

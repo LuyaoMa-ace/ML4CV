@@ -1,0 +1,26 @@
+{
+ "ckpt": "wide_sm.pt",
+ "split": "val",
+ "det_thresh": 0.5,
+ "epoch": 12,
+ "args": {
+  "root": "prw",
+  "out": "wide_sm.pt",
+  "epochs": 12,
+  "batch_size": 4,
+  "lr": 0.003,
+  "backbone": "wide_resnet50_2",
+  "reid_loss": "softmax",
+  "backbone_weights": "imagenet",
+  "min_size": 800,
+  "max_size": 1333,
+  "oim_weight": 1.0,
+  "val_size": 570,
+  "seed": 0,
+  "workers": 4
+ },
+ "frames": 570,
+ "queries": 764,
+ "mAP": 0.6745165622109023,
+ "top1": 0.6989528795811518
+}

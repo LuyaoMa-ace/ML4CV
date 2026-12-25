@@ -1,0 +1,22 @@
+{
+ "ckpt": "baseline.pt",
+ "split": "val",
+ "det_thresh": 0.5,
+ "epoch": 12,
+ "args": {
+  "root": "prw",
+  "out": "baseline.pt",
+  "epochs": 12,
+  "batch_size": 4,
+  "lr": 0.003,
+  "backbone_weights": "imagenet",
+  "oim_weight": 1.0,
+  "val_size": 570,
+  "seed": 0,
+  "workers": 2
+ },
+ "frames": 570,
+ "queries": 764,
+ "mAP": 0.47845935688824065,
+ "top1": 0.49607329842931935
+}
