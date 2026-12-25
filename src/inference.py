@@ -16,7 +16,7 @@ def load_model(ckpt_path, train_pids, device, min_size=None, max_size=None):
     ck = torch.load(ckpt_path, map_location=device, weights_only=True)
     a = ck.get("args", {})
     model = PersonSearchNet(train_pids, backbone=a.get("backbone", "resnet50"), reid_loss=a.get("reid_loss", "oim"),
-                            backbone_weights=None, min_size=min_size or a.get("min_size", 800),
+                            backbone_weights=None, queue_size=a.get("queue_size", 5000), min_size=min_size or a.get("min_size", 800),
                             max_size=max_size or a.get("max_size", 1333)).to(device)
     model.load_state_dict(ck["model"])
     return model.eval(), ck
