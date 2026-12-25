@@ -51,7 +51,7 @@ python -m src.evaluate --root <PRW> --ckpt weights/NAME.pt --out results/NAME.fi
 `cluster/train.sbatch` and `cluster/eval.sbatch` wrap these commands for SLURM.
 
 ## Weights
-TODO: public link (the files are 160-490 MB each).
+[Google Drive folder](https://drive.google.com/drive/folders/1bO2vvpSkGMQy-ZejYcKBnf6pAi08jww3?usp=drive_link) (public, no login needed). The final model is `arc_s16_hr.pt` (167 MB): put it into `weights/` to run the demo of Section 8. The files hold only the model weights, training arguments, epoch and loss history; `SHA256SUMS.txt` lists their checksums.
 
 ## References and borrowed code
 - Zheng et al., Person Re-identification in the Wild, CVPR 2017 (PRW).
