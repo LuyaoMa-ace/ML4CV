@@ -40,8 +40,10 @@ The table shows seed 0. Over three seeds (mean): softmax 31.95 / 69.96, sm_coco 
 The final model is not the best on the test set: configurations that validation ranks lower reach up to 36.5 mAP. Validation identities are also training identities, and the validation criterion was added after many test scores had been seen. The learning rate (three values per loss), the ArcFace scale and margin and the OIM queue size were tried on validation; other OIM parameters, batch size and epochs were not tuned. See the notebook for all runs, the cross-camera variant and the comparison with published results.
 
 ## How to run
-`main.ipynb` only loads precomputed results and does not train. Open it from the repository root; to re-execute it, set `PRW_ROOT` to the folder that contains `frames/`, `annotations/` and `query_info.txt`, and install `requirements.txt`.
-Re-running every cell needs the files that are not in the repository: `results/NAME.top10.json` (ranked hits per query) and `weights/arc_s16_hr.pt` or, as a fallback, `weights/softmax_ep12.pt` (for the demo of Section 8). The demo cell is skipped when the weights are absent.
+Run it **locally** (no Colab or Kaggle needed; a CPU is enough). In the Virtuale submission the folders are zipped: first unzip `src.zip`, `results.zip` and `cluster.zip` next to `main.ipynb`. Then install the requirements and Jupyter (`pip install -r requirements.txt jupyter`).
+
+`main.ipynb` only loads precomputed results and does not train. Open it from the project root; to re-execute it, set `PRW_ROOT` to the folder that contains `frames/`, `annotations/` and `query_info.txt`, and install `requirements.txt`.
+Re-running every cell needs the files that are not in the repository: `results/NAME.top10.json` (ranked hits per query) and `weights/arc_s16_hr.pt` or, as a fallback, `weights/softmax.pt` (for the demo of Section 8). The demo cell is skipped when the weights are absent.
 
 To reproduce a model (GPU needed):
 ```bash
@@ -52,7 +54,10 @@ python -m src.evaluate --root <PRW> --ckpt weights/NAME.pt --out results/NAME.fi
 `cluster/train.sbatch` and `cluster/eval.sbatch` wrap these commands for SLURM.
 
 ## Weights
-[Google Drive folder](https://drive.google.com/drive/folders/1bO2vvpSkGMQy-ZejYcKBnf6pAi08jww3?usp=drive_link) (public, no login needed). The final model is `arc_s16_hr.pt` (167 MB): put it into `weights/` to run the demo of Section 8. The files hold only the model weights, training arguments, epoch and loss history; `SHA256SUMS.txt` lists their checksums.
+* [Institutional OneDrive folder](https://liveunibo-my.sharepoint.com/:f:/g/personal/luyao_ma_studio_unibo_it/cgomoo-W1L3kSYk8ssEpfg0HEgUDhL7gGuSSnfFIWOb5QV0pOA) (sign in with a University of Bologna account; the university does not allow anonymous links).
+* [Public mirror on Google Drive](https://drive.google.com/drive/folders/1bO2vvpSkGMQy-ZejYcKBnf6pAi08jww3?usp=drive_link) (same files, no login needed).
+
+The final model is `arc_s16_hr.pt` (167 MB): put it into `weights/` to run the demo of Section 8. The files hold only the model weights, training arguments, epoch and loss history; `SHA256SUMS.txt` lists their checksums.
 
 ## References and borrowed code
 - Zheng et al., Person Re-identification in the Wild, CVPR 2017 (PRW).
