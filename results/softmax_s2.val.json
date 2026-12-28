@@ -1,6 +1,7 @@
 {
  "ckpt": "softmax_s2.pt",
  "split": "val",
+ "ignore_cam_id": true,
  "det_thresh": 0.5,
  "epoch": 12,
  "args": {
@@ -21,6 +22,6 @@
  },
  "frames": 570,
  "queries": 764,
- "mAP": 0.6540525708836444,
- "top1": 0.6950261780104712
+ "mAP": 0.6436641321308666,
+ "top1": 0.7159685863874345
 }

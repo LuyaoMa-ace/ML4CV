@@ -41,7 +41,7 @@
    "detections_per_frame": 3.3468586387434556
   }
  },
- "ckpt": "oim24.pt",
+ "ckpt": "model.pt",
  "epoch": 24,
  "backbone": "resnet50",
  "reid_loss": "oim"

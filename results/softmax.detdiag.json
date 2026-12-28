@@ -41,7 +41,7 @@
    "detections_per_frame": 3.8486583769633507
   }
  },
- "ckpt": "softmax.pt",
+ "ckpt": "model.pt",
  "epoch": 12,
  "backbone": "resnet50",
  "reid_loss": "softmax"

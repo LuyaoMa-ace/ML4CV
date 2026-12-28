@@ -1,6 +1,7 @@
 {
  "ckpt": "compound.pt",
  "split": "val",
+ "ignore_cam_id": true,
  "det_thresh": 0.5,
  "epoch": 12,
  "args": {
@@ -21,6 +22,6 @@
  },
  "frames": 570,
  "queries": 764,
- "mAP": 0.7537218895519808,
- "top1": 0.774869109947644
+ "mAP": 0.7436382775446083,
+ "top1": 0.7787958115183246
 }

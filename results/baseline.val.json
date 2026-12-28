@@ -1,6 +1,7 @@
 {
  "ckpt": "baseline.pt",
  "split": "val",
+ "ignore_cam_id": true,
  "det_thresh": 0.5,
  "epoch": 12,
  "args": {
@@ -17,6 +18,6 @@
  },
  "frames": 570,
  "queries": 764,
- "mAP": 0.47845935688824065,
- "top1": 0.49607329842931935
+ "mAP": 0.47399833048220685,
+ "top1": 0.5287958115183246
 }

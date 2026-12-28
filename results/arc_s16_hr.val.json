@@ -1,6 +1,7 @@
 {
  "ckpt": "arc_s16_hr.pt",
  "split": "val",
+ "ignore_cam_id": true,
  "det_thresh": 0.5,
  "epoch": 12,
  "args": {
@@ -23,6 +24,6 @@
  },
  "frames": 570,
  "queries": 764,
- "mAP": 0.8394939057989261,
- "top1": 0.8363874345549738
+ "mAP": 0.83017402496731,
+ "top1": 0.8442408376963351
 }

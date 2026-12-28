@@ -1,6 +1,7 @@
 {
  "ckpt": "wide_sm.pt",
  "split": "val",
+ "ignore_cam_id": true,
  "det_thresh": 0.5,
  "epoch": 12,
  "args": {
@@ -21,6 +22,6 @@
  },
  "frames": 570,
  "queries": 764,
- "mAP": 0.6745165622109023,
- "top1": 0.6989528795811518
+ "mAP": 0.6646466873369422,
+ "top1": 0.7172774869109948
 }

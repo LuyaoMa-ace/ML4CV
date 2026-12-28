@@ -1,6 +1,7 @@
 {
  "ckpt": "oim_lr001.pt",
  "split": "val",
+ "ignore_cam_id": true,
  "det_thresh": 0.5,
  "epoch": 12,
  "args": {
@@ -23,6 +24,6 @@
  },
  "frames": 570,
  "queries": 764,
- "mAP": 0.4604810044621806,
- "top1": 0.5052356020942408
+ "mAP": 0.4549028577211465,
+ "top1": 0.5222513089005235
 }

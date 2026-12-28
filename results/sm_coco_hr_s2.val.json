@@ -1,6 +1,7 @@
 {
  "ckpt": "sm_coco_hr_s2.pt",
  "split": "val",
+ "ignore_cam_id": true,
  "det_thresh": 0.5,
  "epoch": 12,
  "args": {
@@ -21,6 +22,6 @@
  },
  "frames": 570,
  "queries": 764,
- "mAP": 0.6896033410277858,
- "top1": 0.7212041884816754
+ "mAP": 0.6704658836812725,
+ "top1": 0.7172774869109948
 }

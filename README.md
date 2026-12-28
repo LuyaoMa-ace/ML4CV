@@ -6,37 +6,38 @@ A single network detects people in full scene images and embeds each detection f
 (Faster R-CNN + FPN with a 256-d re-ID head). Three re-ID losses (OIM, softmax, ArcFace), four backbones
 (ResNet-50/101, Wide-ResNet-50-2/101-2), two initialisations (ImageNet, COCO) and two input resolutions are compared on the PRW test set.
 
-**Final model** (best person-search mAP on a validation set of 570 held-out training frames): ArcFace (scale 16, margin 0.5), COCO-pretrained ResNet-50 detector, 1080x1920 — **31.2 mAP / 55.0 top-1** on the PRW test set.
+**Final model** (best person-search mAP on a validation set of 570 held-out training frames): ArcFace (scale 16, margin 0.5), COCO-pretrained ResNet-50 detector, 1080x1920 — **34.6 mAP / 72.6 top-1** on the PRW test set.
 
 ## Project structure
 - `main.ipynb`: the notebook to read. Explanations, results, ablations, qualitative results (inference only, training disabled; outputs are saved in the file).
 - `src/`: dataset, model, training, inference and evaluation code (`eval_function.py` is the function provided with the assignment, unchanged).
 - `cluster/`: the SLURM scripts used for training and scoring on the DISI cluster.
-- `results/`: `NAME.final.json` (mAP / top-1 on the PRW test set at four detection thresholds, `ignore_cam_id=False`), `NAME.history.json` (per-epoch training and validation losses) and `NAME.detdiag.json` (detection AP, recall and precision on the gallery frames, written by `src/detection_diagnostics.py`) for the main models; `NAME.val.json` is the validation score used for model selection (`src/val_search.py`).
+- `results/`: `NAME.final.json` (mAP / top-1 on the PRW test set at four detection thresholds, `ignore_cam_id=True`), `NAME.history.json` (per-epoch training and validation losses) and `NAME.detdiag.json` (detection AP, recall and precision on the gallery frames, written by `src/detection_diagnostics.py`) for the main models; `NAME.val.json` is the validation score used for model selection (`src/val_search.py`). `cross_camera.json` holds the supplementary scores with `ignore_cam_id=False`.
 - `figures/`: figures produced by the notebook.
 - `weights/`: model weights (not in the repository, see below).
 
-## Results (PRW test set, detection threshold 0.5, `ignore_cam_id=False`)
+## Results (PRW test set, detection threshold 0.5, `ignore_cam_id=True`)
 
 | model | backbone | re-ID loss | epochs | mAP (%) | top-1 (%) |
 |---|---|---|---|---|---|
-| baseline (Kaggle) | ResNet-50 | OIM | 12 | 18.77 | 36.51 |
-| oim12 | ResNet-50 | OIM | 12 | 18.70 | 36.90 |
-| oim24 | ResNet-50 | OIM | 24 | 21.17 | 40.16 |
-| r101 | ResNet-101 | OIM | 12 | 21.22 | 39.04 |
-| softmax | ResNet-50 | softmax | 12 | 28.61 | 52.50 |
-| sm_coco | ResNet-50, COCO-pretrained detector | softmax | 12 | 29.81 | 53.52 |
-| r101_sm | ResNet-101 | softmax | 12 | 31.10 | 55.81 |
-| wide_sm | Wide-ResNet-50-2 | softmax | 12 | 28.83 | 51.05 |
-| softmax_hr | ResNet-50, 1080x1920 | softmax | 12 | 31.03 | 53.38 |
-| sm_coco_hr | ResNet-50 COCO, 1080x1920 | softmax | 12 | 33.01 | 56.05 |
-| compound | Wide-ResNet-101-2, 1080x1920 | softmax | 12 | 32.88 | 55.96 |
-| arc_s16 | ResNet-50 | ArcFace (s=16, m=0.5) | 12 | 26.54 | 49.98 |
-| **arc_s16_hr** (final) | ResNet-50 COCO, 1080x1920 | ArcFace (s=16, m=0.5) | 12 | 31.22 | 54.98 |
+| baseline (Kaggle) | ResNet-50 | OIM | 12 | 21.42 | 50.07 |
+| oim12 | ResNet-50 | OIM | 12 | 21.12 | 49.83 |
+| oim_q500 | ResNet-50 | OIM, queue 500 | 12 | 25.69 | 58.58 |
+| oim24 | ResNet-50 | OIM | 24 | 23.77 | 55.18 |
+| r101 | ResNet-101 | OIM | 12 | 23.85 | 53.18 |
+| softmax | ResNet-50 | softmax | 12 | 31.89 | 71.66 |
+| sm_coco | ResNet-50, COCO-pretrained detector | softmax | 12 | 33.09 | 72.44 |
+| r101_sm | ResNet-101 | softmax | 12 | 34.09 | 72.48 |
+| wide_sm | Wide-ResNet-50-2 | softmax | 12 | 32.01 | 68.84 |
+| softmax_hr | ResNet-50, 1080x1920 | softmax | 12 | 34.53 | 73.26 |
+| sm_coco_hr | ResNet-50 COCO, 1080x1920 | softmax | 12 | 36.43 | 74.82 |
+| compound | Wide-ResNet-101-2, 1080x1920 | softmax | 12 | 36.30 | 72.34 |
+| arc_s16 | ResNet-50 | ArcFace (s=16, m=0.5) | 12 | 29.52 | 65.97 |
+| **arc_s16_hr** (final) | ResNet-50 COCO, 1080x1920 | ArcFace (s=16, m=0.5) | 12 | 34.57 | 72.58 |
 
-The table shows seed 0. Over three seeds (mean): softmax 28.65 / 51.42, sm_coco 29.43 / 52.91, sm_coco_hr 32.64 / 56.30. The other configurations, including the final model, are single runs.
+The table shows seed 0. Over three seeds (mean): softmax 31.95 / 69.96, sm_coco 32.66 / 72.26, sm_coco_hr 35.99 / 75.19. The other configurations, including the final model, are single runs.
 
-The final model is not the best on the test set: configurations that validation ranks lower reach about 33 mAP. Validation identities are also training identities, and the validation criterion was added after many test scores had been seen. The learning rate (three values per loss) and the ArcFace scale and margin were tried on validation; OIM parameters, batch size and epochs were not tuned. See the notebook for all runs and the discussion.
+The final model is not the best on the test set: configurations that validation ranks lower reach up to 36.5 mAP. Validation identities are also training identities, and the validation criterion was added after many test scores had been seen. The learning rate (three values per loss), the ArcFace scale and margin and the OIM queue size were tried on validation; other OIM parameters, batch size and epochs were not tuned. See the notebook for all runs, the cross-camera variant and the comparison with published results.
 
 ## How to run
 `main.ipynb` only loads precomputed results and does not train. Open it from the repository root; to re-execute it, set `PRW_ROOT` to the folder that contains `frames/`, `annotations/` and `query_info.txt`, and install `requirements.txt`.

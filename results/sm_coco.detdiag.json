@@ -41,7 +41,7 @@
    "detections_per_frame": 3.808736910994764
   }
  },
- "ckpt": "sm_coco.pt",
+ "ckpt": "model.pt",
  "epoch": 12,
  "backbone": "resnet50",
  "reid_loss": "softmax"
