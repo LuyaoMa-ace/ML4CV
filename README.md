@@ -47,7 +47,7 @@ Re-running every cell needs the files that are not in the repository: `results/N
 
 To reproduce a model (GPU needed):
 ```bash
-python -m src.train --root <PRW> --out weights/NAME.pt --reid_loss {oim,softmax,arcface} --backbone {resnet50,resnet101,wide_resnet50_2,wide_resnet101_2} [--arc_scale 16 --arc_margin 0.5] [--lr 0.003] [--backbone_weights coco] [--min_size 1080 --max_size 1920]
+python -m src.train --root <PRW> --out weights/NAME.pt --reid_loss {oim,softmax,arcface} --backbone {resnet50,resnet101,wide_resnet50_2,wide_resnet101_2} [--arc_scale 16 --arc_margin 0.5] [--lr 0.003] [--queue_size 500] [--backbone_weights coco] [--min_size 1080 --max_size 1920]
 python -m src.val_search --root <PRW> --ckpt weights/NAME.pt --out results/NAME.val.json
 python -m src.evaluate --root <PRW> --ckpt weights/NAME.pt --out results/NAME.final.json --top10_out results/NAME.top10.json
 ```
